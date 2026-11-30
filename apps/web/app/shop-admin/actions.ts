@@ -177,11 +177,15 @@ export async function deleteProducts(ids: string[]): Promise<Result<{ removed: n
     const { supabase } = await requireAdmin();
     const list = [...new Set(ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i)))].slice(0, 500);
     if (!list.length) return { ok: false, error: "Tick the products to delete." };
+    // Ids go in the web address, so look them up 100 at a time (500 at once can be too long and fail).
+    const parts = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
     const used = new Set<string>();
     for (const table of ["shop_sale_items", "shop_return_items", "order_items", "enquiry_items"] as const) {
-      const { data, error } = await supabase.from(table).select("product_id").in("product_id", list);
-      if (error) return fail(error);
-      for (const r of data ?? []) if (r.product_id) used.add(r.product_id);
+      for (const part of parts(list)) {
+        const { data, error } = await supabase.from(table).select("product_id").in("product_id", part);
+        if (error) return fail(error);
+        for (const r of data ?? []) if (r.product_id) used.add(r.product_id);
+      }
     }
     const sold = list.filter((i) => used.has(i));
     const free = list.filter((i) => !used.has(i));
@@ -191,10 +195,10 @@ export async function deleteProducts(ids: string[]): Promise<Result<{ removed: n
         check(await supabase.rpc("shop_set_stock", { p_product: id, p_location: s.location_id, p_qty: 0, p_note: "Product deleted" }));
       }
     }
-    if (sold.length) check(await supabase.from("products").update({ is_active: false }).in("id", sold));
-    if (free.length) {
-      const { data: photos } = check(await supabase.from("products").select("image_paths").in("id", free));
-      check(await supabase.from("products").delete().in("id", free));
+    for (const part of parts(sold)) check(await supabase.from("products").update({ is_active: false }).in("id", part));
+    for (const part of parts(free)) {
+      const { data: photos } = check(await supabase.from("products").select("image_paths").in("id", part));
+      check(await supabase.from("products").delete().in("id", part));
       const paths = (photos ?? []).flatMap((p) => p.image_paths).filter((p) => p.startsWith("shop/"));
       if (paths.length) await supabase.storage.from("catalog").remove(paths);
     }
@@ -595,6 +599,11 @@ export async function importChunk(payload: Record<string, unknown[]>): Promise<R
     const { supabase } = await requireAdmin();
     const { data, error } = await supabase.rpc("shop_import", { p: payload as unknown as Json });
     if (error) return fail(error);
+    // Products the file marks as deleted are switched off here too (stock 0), so they leave every report.
+    if (Array.isArray(payload.products) && payload.products.length) {
+      const gone = await supabase.rpc("shop_import_remove_deleted", { p: { products: payload.products } as unknown as Json });
+      if (gone.error) console.error("import: switching off deleted products:", gone.error.message);
+    }
     return { ok: true, counts: data as unknown as ImportCounts };
   } catch (e) {
     return fail(e);

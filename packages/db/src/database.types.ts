@@ -1445,6 +1445,7 @@ export type Database = {
       shop_clean_phone: { Args: { p: string }; Returns: string };
       shop_create_sale: { Args: { p: Json }; Returns: Json };
       shop_import: { Args: { p: Json }; Returns: Json };
+      shop_import_remove_deleted: { Args: { p: Json }; Returns: number };
       shop_next_barcode: { Args: Record<PropertyKey, never>; Returns: string };
       shop_next_code: {
         Args: { p_category: string; p_location?: string; p_vendor?: string };
