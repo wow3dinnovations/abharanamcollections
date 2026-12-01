@@ -7,11 +7,11 @@ import { BarList, Change, Columns } from "@/components/shop/Charts";
 import { money, ProfitTiles, Section, Stat } from "@/components/shop/Stats";
 import { requireAdmin } from "@/lib/admin";
 import { getAnalytics, type AnalyticsData } from "@/lib/shop/analytics";
+import type { VSParams } from "@/lib/shop/vendor-stock";
+import { VendorStock } from "./VendorStock";
 import type { Group, VendorGroup } from "@/lib/shop/analytics-calc";
 import { addDays, addMonths, dayName, EXPENSE_TYPES, getBreakdown, getReport, monthName, monthRange, pickDay, type ReportRow } from "@/lib/shop/reports";
 import { istDate, istDayStart, istToday } from "@/lib/shop/server";
-import type { VSParams } from "@/lib/shop/vendor-stock";
-import { VendorStock } from "./VendorStock";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
