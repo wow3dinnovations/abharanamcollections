@@ -628,7 +628,7 @@ export async function productIdsForCodes(codes: string[]): Promise<Record<string
 }
 
 // ------------------------------------------------------------------------------------------ expenses
-const EXPENSE_CATS = ["rent", "electricity", "bills", "donation", "salary", "transport", "maintenance", "other"];
+const EXPENSE_CATS = ["rent", "electricity", "bills", "donation", "salary", "transport", "maintenance", "marketing", "supplies", "other"];
 
 export async function addExpense(form: FormData) {
   const { supabase } = await requireAdmin();
