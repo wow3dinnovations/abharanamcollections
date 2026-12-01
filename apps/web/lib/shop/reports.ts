@@ -97,6 +97,8 @@ export const EXPENSE_TYPES: Record<string, string> = {
   salary: "Salary",
   transport: "Transport",
   maintenance: "Repairs & maintenance",
+  marketing: "Marketing (promotions, ads)",
+  supplies: "Shop supplies (water, cleaning, covers)",
   other: "Other",
 };
 

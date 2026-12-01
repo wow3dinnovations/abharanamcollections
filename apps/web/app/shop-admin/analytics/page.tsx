@@ -10,9 +10,11 @@ import { getAnalytics, type AnalyticsData } from "@/lib/shop/analytics";
 import type { Group, VendorGroup } from "@/lib/shop/analytics-calc";
 import { addDays, addMonths, dayName, EXPENSE_TYPES, getBreakdown, getReport, monthName, monthRange, pickDay, type ReportRow } from "@/lib/shop/reports";
 import { istDate, istDayStart, istToday } from "@/lib/shop/server";
+import { Tracker } from "./Tracker";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
+  { id: "tracker", label: "Daily tracker" },
   { id: "sales", label: "Sales" },
   { id: "products", label: "Products & categories" },
   { id: "stock", label: "Stock" },
@@ -25,7 +27,7 @@ const PAY: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card", ot
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "–");
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-type SP = { view?: string; from?: string; to?: string; vendor?: string; sort?: string };
+type SP = { view?: string; from?: string; to?: string; vendor?: string; sort?: string; month?: string; day?: string };
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -41,19 +43,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const by = days > 62 ? "month" : "day";
   const prevTo = addDays(from, -1);
   const prevFrom = addDays(prevTo, -days);
-
-  const { supabase } = await requireAdmin();
-  const [a, trend, total, prev, bd, orders, enquiries] = await Promise.all([
-    getAnalytics(from, to, vendor),
-    getReport(from, to, by),
-    getReport(from, to, "total"),
-    getReport(prevFrom, prevTo, "total"),
-    getBreakdown(from, to),
-    supabase.from("orders").select("status, total").gte("created_at", istDayStart(from)).lt("created_at", istDayStart(addDays(to, 1))).limit(5000),
-    supabase.from("enquiries").select("id", { count: "exact", head: true }).gte("created_at", istDayStart(from)).lt("created_at", istDayStart(addDays(to, 1))),
-  ]);
-  const t = total[0]!;
-  const p = prev[0]!;
 
   const thisMonth = today.slice(0, 7);
   const quick = [
@@ -73,6 +62,49 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     }
     return `/shop-admin/analytics?${new URLSearchParams(q)}`;
   };
+  const nav = (
+    <nav className="flex flex-wrap gap-1 border-b border-cream print:hidden">
+      {VIEWS.map((v) => (
+        <Link
+          key={v.id}
+          href={link({ view: v.id, vendor: undefined, sort: undefined })}
+          className={`-mb-px rounded-t-md border px-3 py-2 text-sm font-medium ${
+            view === v.id ? "border-cream border-b-ivory bg-ivory text-maroon" : "border-transparent text-muted hover:text-ink"
+          }`}
+        >
+          {v.label}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  if (view === "tracker") {
+    await requireAdmin();
+    return (
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div>
+          <h1 className="font-display text-4xl font-semibold">Analytics</h1>
+          <p className="text-sm text-muted">Daily counter tracker: enter each day&apos;s sales; month, target and profit figures follow.</p>
+        </div>
+        {nav}
+        <Tracker month={sp.month} day={sp.day} />
+      </div>
+    );
+  }
+
+  const { supabase } = await requireAdmin();
+  const [a, trend, total, prev, bd, orders, enquiries] = await Promise.all([
+    getAnalytics(from, to, vendor),
+    getReport(from, to, by),
+    getReport(from, to, "total"),
+    getReport(prevFrom, prevTo, "total"),
+    getBreakdown(from, to),
+    supabase.from("orders").select("status, total").gte("created_at", istDayStart(from)).lt("created_at", istDayStart(addDays(to, 1))).limit(5000),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).gte("created_at", istDayStart(from)).lt("created_at", istDayStart(addDays(to, 1))),
+  ]);
+  const t = total[0]!;
+  const p = prev[0]!;
+
   const vendorName = vendor ? (a.vendors.find((v) => (v.id ?? "none") === vendor)?.name ?? a.vendorList.find((v) => v.id === vendor)?.name ?? "Vendor") : "";
 
   return (
@@ -88,19 +120,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <PrintButton />
       </div>
 
-      <nav className="flex flex-wrap gap-1 border-b border-cream print:hidden">
-        {VIEWS.map((v) => (
-          <Link
-            key={v.id}
-            href={link({ view: v.id, vendor: undefined, sort: undefined })}
-            className={`-mb-px rounded-t-md border px-3 py-2 text-sm font-medium ${
-              view === v.id ? "border-cream border-b-ivory bg-ivory text-maroon" : "border-transparent text-muted hover:text-ink"
-            }`}
-          >
-            {v.label}
-          </Link>
-        ))}
-      </nav>
+      {nav}
 
       <div className="flex flex-wrap items-end gap-2 print:hidden">
         {quick.map((x) => (

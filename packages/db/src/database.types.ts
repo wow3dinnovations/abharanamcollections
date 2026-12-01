@@ -613,6 +613,68 @@ export type Database = {
           },
         ];
       };
+      shop_daily_counter: {
+        Row: {
+          bills: number;
+          day: string;
+          discount: number;
+          gross: number;
+          remarks: string;
+          returns: number;
+          staff: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bills?: number;
+          day: string;
+          discount?: number;
+          gross?: number;
+          remarks?: string;
+          returns?: number;
+          staff?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          bills?: number;
+          day?: string;
+          discount?: number;
+          gross?: number;
+          remarks?: string;
+          returns?: number;
+          staff?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      shop_month_plan: {
+        Row: {
+          desired_profit: number;
+          margin_pct: number;
+          month: string;
+          sales_target: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          desired_profit?: number;
+          margin_pct?: number;
+          month: string;
+          sales_target?: number;
+          updated_at?: string;
+        };
+        Update: {
+          desired_profit?: number;
+          margin_pct?: number;
+          month?: string;
+          sales_target?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       shop_customers: {
         Row: {
           address: string;
