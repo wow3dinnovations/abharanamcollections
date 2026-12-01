@@ -10,12 +10,15 @@ import { getAnalytics, type AnalyticsData } from "@/lib/shop/analytics";
 import type { Group, VendorGroup } from "@/lib/shop/analytics-calc";
 import { addDays, addMonths, dayName, EXPENSE_TYPES, getBreakdown, getReport, monthName, monthRange, pickDay, type ReportRow } from "@/lib/shop/reports";
 import { istDate, istDayStart, istToday } from "@/lib/shop/server";
+import type { VSParams } from "@/lib/shop/vendor-stock";
+import { VendorStock } from "./VendorStock";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
   { id: "sales", label: "Sales" },
   { id: "products", label: "Products & categories" },
   { id: "stock", label: "Stock" },
+  { id: "vstock", label: "Vendor stock" },
   { id: "customers", label: "Customers" },
   { id: "vendors", label: "Vendors" },
 ] as const;
@@ -36,6 +39,24 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const view: View = VIEWS.some((v) => v.id === sp.view) ? (sp.view as View) : sp.vendor ? "vendors" : "overview";
   const vendor = view === "vendors" && sp.vendor && (sp.vendor === "none" || /^[0-9a-f-]{36}$/i.test(sp.vendor)) ? sp.vendor : undefined;
   const sort = ["profit", "items", "sell", "days", "stock", "old"].includes(sp.sort ?? "") ? sp.sort! : "amount";
+
+  // Vendor stock is stock as of now: it has its own filters and doesn't need the sales figures.
+  if (view === "vstock") {
+    const tabs = (
+      <nav className="flex flex-wrap gap-1 border-b border-cream print:hidden">
+        {VIEWS.map((v) => (
+          <Link
+            key={v.id}
+            href={`/shop-admin/analytics?${new URLSearchParams({ view: v.id, from, to })}`}
+            className={`-mb-px rounded-t-md border px-3 py-2 text-sm font-medium ${v.id === view ? "border-cream border-b-ivory bg-ivory text-maroon" : "border-transparent text-muted hover:text-ink"}`}
+          >
+            {v.label}
+          </Link>
+        ))}
+      </nav>
+    );
+    return <VendorStock sp={sp as VSParams} tabs={tabs} />;
+  }
 
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
   const by = days > 62 ? "month" : "day";
