@@ -8,7 +8,7 @@ const PAGE = 1000;
 const MAX_ROWS = 50000;
 
 /** Reads every row of a query, 1,000 at a time (Supabase sends at most 1,000 per request). */
-async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, what: string) {
+export async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, what: string) {
   const out: T[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     const { data, error } = await page(from, from + PAGE - 1);
